@@ -13,3 +13,5 @@ python3 nav2_runtime_framework/scripts/replay.py nav2_runtime_framework/results/
 ```
 
 The current host has no `ros2` or `colcon` executable, so ROS component/integration validation is **BLOCKED/NOT RUN**, not PASS. No robot or simulator claim is made.
+
+WSL2 Ubuntu 24.04 was checked for an official Jazzy apt source and `/opt/ros/jazzy`; neither exists. Installing `ros-jazzy-ros-base` could not be performed because the WSL user has no non-interactive sudo credentials. No Desktop installation or unbounded download was attempted.

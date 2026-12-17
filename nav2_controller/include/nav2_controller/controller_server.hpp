@@ -16,6 +16,7 @@
 #define NAV2_CONTROLLER__CONTROLLER_SERVER_HPP_
 
 #include <memory>
+#include <chrono>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -288,6 +289,7 @@ protected:
   nav2_runtime_framework::EventLog runtime_events_;
   bool runtime_force_path_switch_{false};
   uint64_t runtime_active_generation_{0};
+  std::chrono::steady_clock::time_point runtime_cycle_start_;
 
 private:
   /**

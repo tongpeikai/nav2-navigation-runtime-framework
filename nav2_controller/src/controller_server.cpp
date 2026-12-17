@@ -26,8 +26,6 @@
 #include "nav2_util/node_utils.hpp"
 #include "nav2_util/geometry_utils.hpp"
 #include "nav2_controller/controller_server.hpp"
-#include <chrono>
-
 using namespace std::chrono_literals;
 using rcl_interfaces::msg::ParameterType;
 using std::placeholders::_1;
@@ -518,6 +516,7 @@ void ControllerServer::computeControl()
     last_valid_cmd_time_ = now();
     rclcpp::WallRate loop_rate(controller_frequency_);
     while (rclcpp::ok()) {
+      runtime_cycle_start_ = std::chrono::steady_clock::now();
       auto start_time = this->now();
 
       if (action_server_ == nullptr || !action_server_->is_server_active()) {
@@ -608,6 +607,13 @@ void ControllerServer::computeControl()
     action_server_->terminate_current(result);
     return;
   } catch (nav2_core::ControllerTimedOut & e) {
+    if (runtime_enabled_) {
+      runtime_latency_.observe(std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - runtime_cycle_start_).count(), true,
+        "controller_timeout");
+      runtime_events_.add({runtime_active_generation_, runtime_active_generation_,
+        "controller.timeout", "controller_timeout", now().nanoseconds() / 1000000});
+    }
     RCLCPP_ERROR(this->get_logger(), "%s", e.what());
     publishZeroVelocity();
     std::shared_ptr<Action::Result> result = std::make_shared<Action::Result>();
