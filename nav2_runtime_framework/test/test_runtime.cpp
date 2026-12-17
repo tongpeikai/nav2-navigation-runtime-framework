@@ -1,0 +1,4 @@
+#include "nav2_runtime_framework/runtime.hpp"
+#include <cassert>
+using namespace nav2_runtime_framework;
+int main(){LatencyMonitor l(3);l.observe(1);l.observe(3,true,"planner");l.observe(2);l.observe(9);assert(l.percentile(.5)==3&&l.timeout_rate()==.25);FreshnessMonitor f(10,5);f.observe(10,10);auto x=f.observe(9,20);assert(x.out_of_order&&x.gap);PathSwitcher s(.1,.01,100);Path a{{{0,0},{1,0}}},b{{{0,0},{1,1}}};assert(s.should_switch(a,b,1,2,0));assert(!s.should_switch(a,b,1,2,50));assert(s.should_switch(a,b,1,2,101));OscillationDetector o(5);o.observe(1,0);o.observe(-1,0);o.observe(1,0);assert(o.observe(-1,0)==MotionClass::OSCILLATING);RecoveryBudget r(10);r.record(3,false);assert(!r.allow(8));r.record(2,true);r.reset();assert(r.used()==0);GoalGuard g;auto id=g.start();g.start();assert(!g.accepts(id));EventLog e(2);e.add({1,1,"plan","",1});e.add({1,1,"control","",2});e.add({1,1,"recovery","timeout",3});assert(e.size()==2&&e.dropped()==1);}

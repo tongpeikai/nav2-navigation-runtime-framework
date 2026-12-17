@@ -1,0 +1,14 @@
+{
+  "samples": 100,
+  "planner_p50_ms": 11.0,
+  "planner_p95_ms": 14.0,
+  "controller_p95_ms": 8.0,
+  "freshness_max_ms": 30,
+  "freshness_out_of_order_cases": 2,
+  "oscillation_cases": 20,
+  "path_switches": 2,
+  "recovery_attempt_p95_ms": 70.0,
+  "stale_goal_rejections": 10,
+  "ring_event_bytes": 192,
+  "note": "deterministic synthetic core benchmark; not robot data"
+}
