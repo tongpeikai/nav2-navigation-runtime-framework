@@ -60,6 +60,7 @@
 #include "tf2_ros/transform_listener.h"
 #include "tf2/time.h"
 #include "tf2/transform_datatypes.h"
+#include "nav2_runtime_framework/runtime.hpp"
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
@@ -195,6 +196,12 @@ public:
   bool isCurrent()
   {
     return layered_costmap_->isCurrent();
+  }
+
+  /** @brief Return bounded runtime state for costmap update cadence. */
+  nav2_runtime_framework::MapUpdateState getRuntimeMapUpdateState(double max_gap_ms) const
+  {
+    return runtime_map_updates_.state(max_gap_ms);
   }
 
   /**
@@ -415,6 +422,7 @@ protected:
   bool track_unknown_space_{false};
   double transform_tolerance_{0};           ///< The timeout before transform errors
   double initial_transform_timeout_{0};   ///< The timeout before activation of the node errors
+  nav2_runtime_framework::MapUpdateMonitor runtime_map_updates_;
   double map_vis_z_{0};                 ///< The height of map, allows to avoid flickering at -0.008
 
   bool is_lifecycle_follower_{true};   ///< whether is a child-LifecycleNode or an independent node

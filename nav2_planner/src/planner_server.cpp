@@ -59,12 +59,14 @@ PlannerServer::PlannerServer(const rclcpp::NodeOptions & options)
   declare_parameter("runtime_framework.enabled", false);
   declare_parameter("runtime_framework.latency_capacity", 256);
   declare_parameter("runtime_framework.event_capacity", 256);
+  declare_parameter("runtime_framework.event_log_path", std::string(""));
 
   runtime_enabled_ = get_parameter("runtime_framework.enabled").as_bool();
   runtime_latency_ = nav2_runtime_framework::LatencyMonitor(
     static_cast<size_t>(get_parameter("runtime_framework.latency_capacity").as_int()));
   runtime_events_ = nav2_runtime_framework::EventLog(
     static_cast<size_t>(get_parameter("runtime_framework.event_capacity").as_int()));
+  runtime_event_log_path_ = get_parameter("runtime_framework.event_log_path").as_string();
 
   get_parameter("planner_plugins", planner_ids_);
   if (planner_ids_ == default_ids_) {
@@ -81,6 +83,9 @@ PlannerServer::PlannerServer(const rclcpp::NodeOptions & options)
 
 PlannerServer::~PlannerServer()
 {
+  if (runtime_enabled_ && !runtime_event_log_path_.empty()) {
+    runtime_events_.write_jsonl(runtime_event_log_path_);
+  }
   /*
    * Backstop ensuring this state is destroyed, even if deactivate/cleanup are
    * never called.

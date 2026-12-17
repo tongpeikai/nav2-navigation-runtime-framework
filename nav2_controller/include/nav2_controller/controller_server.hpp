@@ -290,6 +290,7 @@ protected:
   bool runtime_force_path_switch_{false};
   uint64_t runtime_active_generation_{0};
   std::chrono::steady_clock::time_point runtime_cycle_start_;
+  std::string runtime_event_log_path_;
 
 private:
   /**

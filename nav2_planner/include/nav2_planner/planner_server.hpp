@@ -252,6 +252,7 @@ protected:
   nav2_runtime_framework::LatencyMonitor runtime_latency_;
   nav2_runtime_framework::EventLog runtime_events_;
   nav2_runtime_framework::GoalGuard runtime_goal_guard_;
+  std::string runtime_event_log_path_;
 
   // TF buffer
   std::shared_ptr<tf2_ros::Buffer> tf_;

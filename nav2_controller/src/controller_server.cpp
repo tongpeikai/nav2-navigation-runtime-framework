@@ -69,6 +69,7 @@ ControllerServer::ControllerServer(const rclcpp::NodeOptions & options)
   declare_parameter("runtime_framework.latency_capacity", 256);
   declare_parameter("runtime_framework.event_capacity", 256);
   declare_parameter("runtime_framework.path_cooldown_ms", 1000.0);
+  declare_parameter("runtime_framework.event_log_path", std::string(""));
 
   runtime_enabled_ = get_parameter("runtime_framework.enabled").as_bool();
   runtime_latency_ = nav2_runtime_framework::LatencyMonitor(
@@ -77,6 +78,7 @@ ControllerServer::ControllerServer(const rclcpp::NodeOptions & options)
     0.5, 0.1, get_parameter("runtime_framework.path_cooldown_ms").as_double());
   runtime_events_ = nav2_runtime_framework::EventLog(
     static_cast<size_t>(get_parameter("runtime_framework.event_capacity").as_int()));
+  runtime_event_log_path_ = get_parameter("runtime_framework.event_log_path").as_string();
 
   // The costmap node is used in the implementation of the controller
   costmap_ros_ = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
@@ -86,6 +88,9 @@ ControllerServer::ControllerServer(const rclcpp::NodeOptions & options)
 
 ControllerServer::~ControllerServer()
 {
+  if (runtime_enabled_ && !runtime_event_log_path_.empty()) {
+    runtime_events_.write_jsonl(runtime_event_log_path_);
+  }
   progress_checkers_.clear();
   goal_checkers_.clear();
   controllers_.clear();
