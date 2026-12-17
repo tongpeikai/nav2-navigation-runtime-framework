@@ -1,7 +1,37 @@
 # Nav2 Navigation Runtime Framework
 
-Lightweight, default-off runtime governance primitives for Nav2 Jazzy: monotonic latency attribution, multi-source freshness diagnostics, adaptive path switching, motion oscillation classification, recovery budgets, goal-generation guards, and bounded event replay.
+An engineering-focused runtime governance layer for Nav2 Jazzy. It adds bounded observability and safety policies at existing Planner Server, Controller Server, Costmap ObservationBuffer, and Behavior Tree RecoveryNode boundaries. The design is intentionally small: no training, large dataset, simulator, or robot is required.
 
-The core library is dependency-free C++17 so it can be tested without ROS 2. Nav2 server integration is intentionally thin: instantiate the monitors in Planner/Controller/Costmap/BT lifecycle owners and call them at the existing execution boundaries; they never replace Nav2 collision checking, action cancellation, or RecoveryNode semantics. Parameters should be prefixed `runtime_framework.*` and default to `false`.
+## What is added
 
-This repository preserves the upstream license and attribution in `../LICENSE`. No robot, simulator, training, or large dataset is required.
+1. Monotonic planner/controller phase timing, bounded samples, percentiles, timeout causes, and timeout rate.
+2. Observation freshness diagnostics separating message-time age from monotonic receive intervals, with ordering, gap, map and TF flags.
+3. Candidate path geometry/quality comparison with hysteresis and cooldown. Goal changes and forced replacement bypass suppression; Nav2 collision checking remains authoritative.
+4. Fixed-window motion classification for normal movement, rotation, low speed, stall, and oscillation.
+5. Optional cumulative recovery time budget with retry accounting, exponential backoff metadata, reset on halt, and budget exhaustion.
+6. Goal-generation guards around planner/controller result commitment so stale asynchronous results cannot complete a newer task.
+7. Fixed-capacity event storage with goal/generation correlation, bounded memory, drop accounting, and a Python offline replay CLI.
+
+All seven policies are opt-in. `runtime_framework.enabled` defaults to `false`; `runtime_budget_ms` defaults to `0`. With the switches off, the modified Nav2 paths do not alter planning, control, collision checking, cancellation, or recovery behavior.
+
+## Layout and verification
+
+- `include/` and `src/`: dependency-light C++17 policy implementation.
+- `test/`: deterministic boundary and eviction tests.
+- `scripts/benchmark.py`: writes reproducible raw CSV and JSON summary.
+- `scripts/replay.py`: summarizes CSV captures or prints a chronological JSONL event timeline.
+- `docs/architecture.md`, `docs/validation.md`, `docs/benchmark-report.md`: design and evidence.
+
+Standalone verification:
+
+```bash
+cmake -S nav2_runtime_framework -B build/runtime_framework
+cmake --build build/runtime_framework -j2
+ctest --test-dir build/runtime_framework --output-on-failure
+python3 nav2_runtime_framework/scripts/benchmark.py
+python3 nav2_runtime_framework/scripts/replay.py nav2_runtime_framework/results/runtime_raw.csv
+```
+
+The checked-in benchmark is deterministic synthetic core data, not robot data. ROS 2 component validation must be run in a sourced Jazzy workspace with `ros2` and `colcon`; this host does not provide those tools, so that part is explicitly not claimed as passed.
+
+The upstream license and attribution are retained in `../LICENSE`. No GitHub repository or remote release is created by this project.

@@ -482,6 +482,9 @@ void ControllerServer::computeControl()
     if (!goal) {
       return;  //  goal would be nullptr if action_server_ is inactivate.
     }
+    if (runtime_enabled_) {
+      runtime_active_generation_ = runtime_goal_guard_.start();
+    }
 
     std::string c_name = goal->controller_id;
     std::string current_controller;
@@ -631,8 +634,13 @@ void ControllerServer::computeControl()
 
   publishZeroVelocity();
 
-  // TODO(orduno) #861 Handle a pending preemption and set controller name
-  action_server_->succeeded_current();
+  // Do not commit a result produced by a superseded generation.
+  if (!runtime_enabled_ || runtime_goal_guard_.accepts(runtime_active_generation_)) {
+    action_server_->succeeded_current();
+  } else {
+    RCLCPP_DEBUG(get_logger(), "Discarding stale controller result from generation %lu",
+      static_cast<unsigned long>(runtime_active_generation_));
+  }
 }
 
 void ControllerServer::setPlannerPath(const nav_msgs::msg::Path & path)
@@ -662,7 +670,8 @@ void ControllerServer::setPlannerPath(const nav_msgs::msg::Path & path)
       };
     const auto now_ms = this->now().nanoseconds() / 1000000.0;
     if (!runtime_path_switcher_.should_switch(
-        old_path, candidate, -length(current_path_), -length(path), now_ms, false, false)) {
+        old_path, candidate, -length(current_path_), -length(path), now_ms,
+        false, runtime_force_path_switch_)) {
       RCLCPP_DEBUG(get_logger(), "Runtime path switch suppressed by hysteresis/cooldown");
       runtime_events_.add({runtime_goal_guard_.current(), runtime_goal_guard_.current(),
         "path.switch_suppressed", "hysteresis_or_cooldown", static_cast<int64_t>(now_ms)});
@@ -671,6 +680,7 @@ void ControllerServer::setPlannerPath(const nav_msgs::msg::Path & path)
     runtime_events_.add({runtime_goal_guard_.current(), runtime_goal_guard_.current(),
       "path.switched", "candidate_quality", static_cast<int64_t>(now_ms)});
   }
+  runtime_force_path_switch_ = false;
   controllers_[current_controller_]->setPlan(path);
 
   end_pose_ = path.poses.back();
@@ -780,7 +790,9 @@ void ControllerServer::updateGlobalPath()
     RCLCPP_INFO(get_logger(), "Passing new path to controller.");
     auto goal = action_server_->accept_pending_goal();
     const auto runtime_generation = runtime_enabled_ ? runtime_goal_guard_.start() : 0;
+    runtime_active_generation_ = runtime_generation;
     if (runtime_enabled_) {
+      runtime_force_path_switch_ = true;
       runtime_events_.add({runtime_generation, runtime_generation, "goal.accepted", "preemption", 
         now().nanoseconds() / 1000000});
     }

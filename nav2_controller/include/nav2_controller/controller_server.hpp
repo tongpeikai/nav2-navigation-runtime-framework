@@ -286,6 +286,8 @@ protected:
   nav2_runtime_framework::OscillationDetector runtime_oscillation_;
   nav2_runtime_framework::GoalGuard runtime_goal_guard_;
   nav2_runtime_framework::EventLog runtime_events_;
+  bool runtime_force_path_switch_{false};
+  uint64_t runtime_active_generation_{0};
 
 private:
   /**

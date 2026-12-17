@@ -529,7 +529,7 @@ PlannerServer::computePlan()
 
   auto start_time = this->now();
   const auto runtime_start = std::chrono::steady_clock::now();
-  const auto runtime_generation = runtime_enabled_ ? runtime_goal_guard_.start() : 0;
+  uint64_t runtime_generation = runtime_enabled_ ? runtime_goal_guard_.start() : 0;
 
   // Initialize the ComputePathToPose goal and result
   auto goal = action_server_pose_->get_current_goal();
@@ -545,6 +545,11 @@ PlannerServer::computePlan()
     waitForCostmap();
 
     getPreemptedGoalIfRequested(action_server_pose_, goal);
+    if (runtime_enabled_) {
+      // A preempted goal starts a new generation; results from the previous
+      // generation must not be committed below.
+      runtime_generation = runtime_goal_guard_.start();
+    }
 
     // Use start pose if provided otherwise use current robot pose
     if (!getStartPose<ActionToPose>(goal, start)) {
@@ -588,7 +593,9 @@ PlannerServer::computePlan()
         "Planner loop missed its desired rate of %.4f Hz. Current loop rate is %.4f Hz",
         1 / max_planner_duration_, 1 / cycle_duration.seconds());
     }
-    action_server_pose_->succeeded_current(result);
+    if (!runtime_enabled_ || runtime_goal_guard_.accepts(runtime_generation)) {
+      action_server_pose_->succeeded_current(result);
+    }
   } catch (nav2_core::InvalidPlanner & ex) {
     exceptionWarning(start, goal->goal, goal->planner_id, ex);
     result->error_code = ActionToPoseResult::INVALID_PLANNER;
