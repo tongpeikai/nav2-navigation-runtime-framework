@@ -12,6 +12,26 @@ python3 nav2_runtime_framework/scripts/benchmark.py
 python3 nav2_runtime_framework/scripts/replay.py nav2_runtime_framework/results/runtime_raw.csv
 ```
 
-The current host has no `ros2` or `colcon` executable, so ROS component/integration validation is **BLOCKED/NOT RUN**, not PASS. No robot or simulator claim is made.
+## ROS 2 Jazzy smoke integration
 
-WSL2 Ubuntu 24.04 was checked for an official Jazzy apt source and `/opt/ros/jazzy`; neither exists. Installing `ros-jazzy-ros-base` could not be performed because the WSL user has no non-interactive sudo credentials. No Desktop installation or unbounded download was attempted.
+The target overlay was built in WSL2 Ubuntu 24.04 with ROS 2 Jazzy Base and
+`--parallel-workers 2`. The build completed 12 selected packages, including
+the locally modified `nav2_costmap_2d`, `nav2_behavior_tree`,
+`nav2_controller`, and `nav2_planner` packages. `install/local_setup.bash`
+resolved the modified executables and libraries before the test.
+
+The no-GUI smoke test launched the local `planner_server` and
+`controller_server` executables, observed their lifecycle-node and costmap
+startup logs, and queried the opt-in parameter from each live node:
+
+| Component | Runtime parameter query | Result |
+|---|---|---|
+| `/planner_server` | `runtime_framework.enabled = True` | PASS |
+| `/controller_server` | `runtime_framework.enabled = True` | PASS |
+| planner global costmap | constructed during planner startup | PASS |
+| controller local costmap | constructed during controller startup | PASS |
+
+The exact captured parameter evidence is in `results/ros_component_runtime.txt`.
+This is a component/lifecycle smoke integration, not a robot, Gazebo, RViz, or
+full navigation-success claim. The deterministic C++ integration test remains
+the end-to-end policy/replay test; no physical robot data is claimed.

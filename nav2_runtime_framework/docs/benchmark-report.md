@@ -17,4 +17,10 @@ The current checked-in summary is:
 | Stale-goal rejections | 10 |
 | Two-event ring footprint | 192 bytes |
 
-These are deterministic synthetic core measurements produced by the local script, not robot measurements. Re-run the script to reproduce them. ROS-level latency and timeout attribution remain pending until a Jazzy environment with `ros2` and `colcon` is available.
+These are deterministic synthetic core measurements produced by the local script, not robot measurements. Re-run the script to reproduce them. In addition,
+the Jazzy overlay was built and the locally modified planner/controller
+executables were launched in a no-GUI smoke test. Both live nodes reported the
+runtime switch as enabled; startup and parameter-query evidence is recorded in
+`results/ros_component_runtime.txt`. The CSV values above remain deterministic
+policy-input measurements, while process startup is an actual ROS 2 runtime
+observation and is intentionally not mixed into the synthetic latency sample.

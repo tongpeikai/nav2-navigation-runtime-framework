@@ -32,6 +32,12 @@ python3 nav2_runtime_framework/scripts/benchmark.py
 python3 nav2_runtime_framework/scripts/replay.py nav2_runtime_framework/results/runtime_raw.csv
 ```
 
-The checked-in benchmark is deterministic synthetic core data, not robot data. ROS 2 component validation must be run in a sourced Jazzy workspace with `ros2` and `colcon`; this host does not provide those tools, so that part is explicitly not claimed as passed.
+The checked-in benchmark is deterministic synthetic core data, not robot data.
+The local WSL2 Jazzy overlay has also been built with two workers and smoke
+launched the locally modified planner and controller servers. Their runtime
+switches were queried successfully while live, and both costmap child nodes
+were constructed. See `docs/validation.md` and
+`results/ros_component_runtime.txt`. This is a no-GUI component/lifecycle
+smoke test, not a physical robot or simulator result.
 
 The upstream license and attribution are retained in `../LICENSE`. No GitHub repository or remote release is created by this project.

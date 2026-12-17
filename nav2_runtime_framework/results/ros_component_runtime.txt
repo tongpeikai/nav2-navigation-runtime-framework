@@ -1,0 +1,11 @@
+[planner]
+Boolean value is: True
+global_costmap.global_costmap: Creating Costmap (observed in planner_server log)
+
+[controller]
+Boolean value is: True
+local_costmap.local_costmap: Creating Costmap (observed in controller_server log)
+
+Source: WSL2 Ubuntu 24.04, ROS 2 Jazzy, install/local_setup.bash overlay.
+The planner_server and controller_server processes were launched from the
+local symlink-installed binaries and stopped cleanly with SIGINT.
