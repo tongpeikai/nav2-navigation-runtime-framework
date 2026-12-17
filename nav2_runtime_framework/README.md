@@ -12,7 +12,7 @@ An engineering-focused runtime governance layer for Nav2 Jazzy. It adds bounded 
 6. Goal-generation guards around planner/controller result commitment so stale asynchronous results cannot complete a newer task.
 7. Fixed-capacity event storage with goal/generation correlation, bounded memory, drop accounting, and a Python offline replay CLI.
 
-All seven policies are opt-in. `runtime_framework.enabled` defaults to `false`; `runtime_budget_ms` defaults to `0`. With the switches off, the modified Nav2 paths do not alter planning, control, collision checking, cancellation, or recovery behavior.
+All seven policies are opt-in. `runtime_framework.enabled` defaults to `false`; `runtime_budget_ms` defaults to `0`. Set `runtime_framework.event_log_path` on Planner/Controller to write the bounded in-memory events as JSONL during shutdown. With the switches off, the modified Nav2 paths do not alter planning, control, collision checking, cancellation, or recovery behavior.
 
 ## Layout and verification
 

@@ -1,6 +1,6 @@
 # Validation
 
-`runtime_framework_tests` covers histogram eviction and percentiles, timeout causes, out-of-order and gap detection, path hysteresis/cooldown bypass, all motion classes, recovery reset/backoff/budget, stale goal generations, and ring-buffer drop accounting.
+`runtime_framework_tests` covers histogram eviction and percentiles, timeout causes, out-of-order and gap detection, path hysteresis/cooldown bypass, all motion classes, recovery reset/backoff/budget, stale goal generations, and ring-buffer drop accounting. `runtime_framework_integration_test` executes a deterministic planner → sensor → path → controller → recovery → action-generation → JSONL replay chain.
 
 Run without ROS 2:
 
