@@ -35,7 +35,7 @@ jobs:
       - name: Reproduce bounded benchmark
         run: |
           python3 nav2_runtime_framework/scripts/benchmark.py --output-dir nav2_runtime_framework/results
-          python3 nav2_runtime_framework/scripts/replay.py nav2_runtime_framework/results/runtime_raw.csv
+          python3 nav2_runtime_framework/scripts/replay.py nav2_runtime_framework/results/runtime_benchmark.json
 
   jazzy-overlay:
     runs-on: ubuntu-24.04

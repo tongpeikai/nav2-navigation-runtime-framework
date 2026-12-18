@@ -14,7 +14,8 @@ def main():
     if not out.is_absolute(): out = root / out
     out.mkdir(parents=True, exist_ok=True)
     candidates = [args.binary] if args.binary else []
-    candidates += [root / "build" / "nav2_runtime_framework" / "runtime_framework_benchmark",
+    candidates += [root / "build" / "runtime_framework" / "runtime_framework_benchmark",
+                   root / "build" / "nav2_runtime_framework" / "runtime_framework_benchmark",
                    root / "build" / "runtime_framework_release" / "runtime_framework_benchmark"]
     binary = next((pathlib.Path(x) for x in candidates if x and pathlib.Path(x).exists()), None)
     if binary is None:
