@@ -48,6 +48,7 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             ros-jazzy-geographic-msgs ros-jazzy-nav2-msgs ros-jazzy-nav-2d-msgs \
+            ros-jazzy-nav-2d-utils \
             ros-jazzy-bond ros-jazzy-bondcpp ros-jazzy-smclib \
             ros-jazzy-behaviortree-cpp ros-jazzy-nav2-lifecycle-manager \
             ros-jazzy-nav2-map-server ros-jazzy-nav2-common ros-jazzy-nav2-util \
