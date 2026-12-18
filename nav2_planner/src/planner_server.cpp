@@ -62,10 +62,10 @@ PlannerServer::PlannerServer(const rclcpp::NodeOptions & options)
   declare_parameter("runtime_framework.event_log_path", std::string(""));
 
   runtime_enabled_ = get_parameter("runtime_framework.enabled").as_bool();
-  runtime_latency_ = nav2_runtime_framework::LatencyMonitor(
-    static_cast<size_t>(get_parameter("runtime_framework.latency_capacity").as_int()));
-  runtime_events_ = nav2_runtime_framework::EventLog(
-    static_cast<size_t>(get_parameter("runtime_framework.event_capacity").as_int()));
+  runtime_latency_.configure(
+    static_cast<size_t>(std::max<int64_t>(0, get_parameter("runtime_framework.latency_capacity").as_int())));
+  runtime_events_.configure(
+    static_cast<size_t>(std::max<int64_t>(0, get_parameter("runtime_framework.event_capacity").as_int())));
   runtime_event_log_path_ = get_parameter("runtime_framework.event_log_path").as_string();
 
   get_parameter("planner_plugins", planner_ids_);

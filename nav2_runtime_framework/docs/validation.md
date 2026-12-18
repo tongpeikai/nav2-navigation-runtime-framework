@@ -1,6 +1,8 @@
 # Validation
 
-`runtime_framework_tests` covers histogram eviction and percentiles, timeout causes, out-of-order and gap detection, path hysteresis/cooldown bypass, all motion classes, recovery reset/backoff/budget, stale goal generations, and ring-buffer drop accounting. `runtime_framework_integration_test` executes a deterministic planner → sensor → path → controller → recovery → action-generation → JSONL replay chain.
+`runtime_framework_tests` covers histogram eviction and percentiles, timeout causes, out-of-order and gap detection, path hysteresis/cooldown bypass, all motion classes, recovery reset/backoff/budget, stale and cancelled goal generations, and ring-buffer drop accounting. `runtime_framework_integration_test` executes a deterministic planner → sensor → path → controller → recovery → action-generation → JSONL replay chain. Checks are explicit return-value checks rather than `assert`, so Release builds retain coverage.
+
+The Release validation completed with 2/2 C++ tests passing. The compiled benchmark produced 0.043098 ms enabled-loop time, 0.043062 ms disabled-loop time, 5 expired samples, 20 path switches, 355 ms cumulative recovery time, an exhausted budget, 1,540 event bytes, and zero dropped events. These are measurements of the small deterministic C++ harness, not robot-performance claims.
 
 Run without ROS 2:
 
@@ -15,7 +17,7 @@ python3 nav2_runtime_framework/scripts/replay.py nav2_runtime_framework/results/
 ## ROS 2 Jazzy smoke integration
 
 The target overlay was built in WSL2 Ubuntu 24.04 with ROS 2 Jazzy Base and
-`--parallel-workers 2`. The build completed 12 selected packages, including
+`--parallel-workers 2`. The final targeted build completed 5 selected packages, including
 the locally modified `nav2_costmap_2d`, `nav2_behavior_tree`,
 `nav2_controller`, and `nav2_planner` packages. `install/local_setup.bash`
 resolved the modified executables and libraries before the test.

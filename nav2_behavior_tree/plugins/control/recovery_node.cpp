@@ -36,7 +36,7 @@ BT::NodeStatus RecoveryNode::tick()
   getInput("number_of_retries", number_of_retries_);
   getInput("runtime_budget_ms", runtime_budget_ms_);
   if (runtime_budget_ms_ > 0.0 && runtime_budget_.used() == 0.0) {
-    runtime_budget_ = nav2_runtime_framework::RecoveryBudget(runtime_budget_ms_);
+    runtime_budget_.configure(runtime_budget_ms_);
   }
   const unsigned children_count = children_nodes_.size();
 
@@ -48,6 +48,15 @@ BT::NodeStatus RecoveryNode::tick()
 
   while (current_child_idx_ < children_count && retry_count_ <= number_of_retries_) {
     TreeNode * child_node = children_nodes_[current_child_idx_];
+    if (current_child_idx_ == 1 && runtime_budget_ms_ > 0.0) {
+      const auto now_ms = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+      if (!runtime_budget_.allow(now_ms, 0.0)) {
+        ControlNode::haltChild(1);
+        halt();
+        return BT::NodeStatus::FAILURE;
+      }
+    }
     const BT::NodeStatus child_status = child_node->executeTick();
 
     if (current_child_idx_ == 0) {
@@ -108,8 +117,10 @@ BT::NodeStatus RecoveryNode::tick()
             if (runtime_budget_ms_ > 0.0) {
               const auto elapsed = std::chrono::duration<double, std::milli>(
                 std::chrono::steady_clock::now() - recovery_start_).count();
-              runtime_budget_.record(elapsed, true);
-              if (!runtime_budget_.allow(0.0)) {
+              const auto now_ms = std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now().time_since_epoch()).count();
+              runtime_budget_.record(elapsed, true, now_ms);
+              if (runtime_budget_.exhausted()) {
                 halt();
                 return BT::NodeStatus::FAILURE;
               }
@@ -126,7 +137,9 @@ BT::NodeStatus RecoveryNode::tick()
           if (runtime_budget_ms_ > 0.0) {
             const auto elapsed = std::chrono::duration<double, std::milli>(
               std::chrono::steady_clock::now() - recovery_start_).count();
-            runtime_budget_.record(elapsed, false);
+            const auto now_ms = std::chrono::duration<double, std::milli>(
+              std::chrono::steady_clock::now().time_since_epoch()).count();
+            runtime_budget_.record(elapsed, false, now_ms);
           }
           halt();
           return BT::NodeStatus::FAILURE;
@@ -148,7 +161,7 @@ void RecoveryNode::halt()
   retry_count_ = 0;
   current_child_idx_ = 0;
   if (runtime_budget_ms_ > 0.0) {
-    runtime_budget_ = nav2_runtime_framework::RecoveryBudget(runtime_budget_ms_);
+    runtime_budget_.configure(runtime_budget_ms_);
   }
 }
 

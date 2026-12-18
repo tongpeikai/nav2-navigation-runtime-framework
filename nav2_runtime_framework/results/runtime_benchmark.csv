@@ -1,0 +1,9 @@
+metric,value
+latency_enabled_loop_ms,0.043098
+latency_disabled_loop_ms,0.043062
+freshness_expired,5
+path_switches,20
+recovery_used_ms,355
+recovery_exhausted,1
+event_bytes,1540
+event_dropped,0

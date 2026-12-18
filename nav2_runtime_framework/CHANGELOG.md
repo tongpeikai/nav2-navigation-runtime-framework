@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 - engineering enhancement
+
+- Split runtime governance into seven independently testable, mutex/atomic-aware modules.
+- Added active timeout, freshness expiry/recovery, path invalidation, oscillation-window, recovery-budget, goal-cancel, and byte-bounded event tests.
+- Replaced formula-generated benchmark output with a compiled C++ benchmark and raw CSV/JSON artifacts.
+- Added root project README and clarified upstream attribution.
+
 ## 0.1.0 - local release check
 
 - Added seven bounded, default-off runtime governance primitives.

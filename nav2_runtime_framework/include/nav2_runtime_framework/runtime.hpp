@@ -1,27 +1,9 @@
 #pragma once
-#include <algorithm>
-#include <cmath>
-#include <cstdint>
-#include <deque>
-#include <fstream>
-#include <sstream>
-#include <map>
-#include <string>
-#include <vector>
-#include <chrono>
-namespace nav2_runtime_framework {
-struct Stats { uint64_t n{}, timeouts{}, out_of_order{}, gap_anomalies{}; std::vector<double> samples; std::map<std::string,uint64_t> causes; };
-class LatencyMonitor { size_t cap_; double period_; Stats s_; public: explicit LatencyMonitor(size_t cap=256,double period_ms=100.0):cap_(cap),period_(period_ms){} void observe(double ms,bool timeout=false,const std::string& cause=""){s_.n++; if(timeout){s_.timeouts++;s_.causes[cause]++;} if(s_.samples.size()==cap_)s_.samples.erase(s_.samples.begin());s_.samples.push_back(ms);} double percentile(double p) const {if(s_.samples.empty())return 0;auto x=s_.samples;std::sort(x.begin(),x.end());return x[std::min(x.size()-1,(size_t)std::floor(p*(x.size()-1)))];} double timeout_rate()const{return s_.n?double(s_.timeouts)/s_.n:0;} const Stats& stats()const{return s_;}};
-struct Freshness { double age_ms{}, interval_ms{}; bool out_of_order{}, gap{}, tf_error{}, map_stale{}; };
-class FreshnessMonitor { int64_t last_stamp_=-1,last_rx_=-1,last_mono_rx_=-1; double max_age_,max_gap_; Stats s_; public: FreshnessMonitor(double age=500,double gap=1000):max_age_(age),max_gap_(gap){} Freshness observe(int64_t stamp_ms,int64_t rx_ms,bool tf=false,bool map=false,int64_t mono_rx_ms=-1){Freshness f;f.age_ms=std::max<int64_t>(0,rx_ms-stamp_ms);f.out_of_order=last_stamp_>=0&&stamp_ms<last_stamp_;f.interval_ms=last_mono_rx_>=0&&mono_rx_ms>=0?mono_rx_ms-last_mono_rx_:(last_rx_>=0?rx_ms-last_rx_:0);f.gap=f.interval_ms>max_gap_;f.tf_error=tf;f.map_stale=map;if(f.out_of_order)s_.out_of_order++;if(f.gap)s_.gap_anomalies++;last_stamp_=std::max(last_stamp_,stamp_ms);last_rx_=rx_ms;if(mono_rx_ms>=0)last_mono_rx_=mono_rx_ms;return f;} const Stats& stats()const{return s_;}};
-struct MapUpdateState { uint64_t updates{}; int64_t last_update_monotonic_ms{-1}; bool stale{true}; };
-class MapUpdateMonitor { uint64_t updates_=0; int64_t last_update_ms_=-1; public: void mark_update(){updates_++;last_update_ms_=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();} MapUpdateState state(double max_gap_ms) const {auto now=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();return {updates_,last_update_ms_,last_update_ms_<0||now-last_update_ms_>static_cast<int64_t>(max_gap_ms)};}};
-struct Path { std::vector<std::pair<double,double>> p; bool valid=true; };
-class PathSwitcher { double diff_, hysteresis_, cooldown_; double last_switch_=-1; public: PathSwitcher(double d=.5,double h=.1,double c=1000):diff_(d),hysteresis_(h),cooldown_(c){} bool should_switch(const Path& old,const Path& cand,double oldq,double candq,double now,bool old_invalid=false,bool goal_changed=false){if(old_invalid||goal_changed){last_switch_=now;return true;}if(last_switch_>=0&&now-last_switch_<cooldown_)return false;double d=0;size_t n=std::min(old.p.size(),cand.p.size());for(size_t i=0;i<n;i++)d+=std::hypot(old.p[i].first-cand.p[i].first,old.p[i].second-cand.p[i].second);d=n?d/n:diff_;if(d<diff_||candq<=oldq+hysteresis_)return false;last_switch_=now;return true;}};
-enum class MotionClass { NORMAL, ROTATION, LOW_SPEED, STALLED, OSCILLATING };
-class OscillationDetector { std::deque<std::pair<double,double>> w_; size_t cap_; public: explicit OscillationDetector(size_t c=20):cap_(c){} MotionClass observe(double displacement,double yaw_rate){if(w_.size()==cap_)w_.pop_front();w_.push_back({displacement,yaw_rate});if(w_.size()<3)return MotionClass::LOW_SPEED;double net=0,total=0;int flips=0;double prev=0;for(auto [d,y]:w_){net+=d;total+=std::abs(d);if(prev*d<0)flips++;if(std::abs(d)>1e-9)prev=d;}if(total<1e-6)return MotionClass::STALLED;if(flips>=2&&std::abs(net)<.35*total)return MotionClass::OSCILLATING;if(std::abs(yaw_rate)>1.0&&total<.05*w_.size())return MotionClass::ROTATION;return MotionClass::NORMAL;}};
-class RecoveryBudget { double budget_,used_=0,backoff_=0; int failures_=0; public: explicit RecoveryBudget(double b=5000):budget_(b){} void reset(){used_=0;failures_=0;backoff_=0;} bool allow(double cost){return used_+cost<=budget_;} void record(double cost,bool success){used_+=cost;if(success){failures_=0;backoff_=0;}else{failures_++;backoff_=std::min(1000.0,100.0*std::pow(2,failures_-1));}} double used()const{return used_;} double backoff()const{return backoff_;} int failures()const{return failures_;}};
-class GoalGuard { uint64_t generation_=0; public: uint64_t start(){return ++generation_;} bool accepts(uint64_t g)const{return g==generation_;} uint64_t current()const{return generation_;}};
-struct Event { uint64_t goal{},generation{}; std::string type,reason; int64_t t_ms{}; };
-class EventLog { size_t cap_; std::deque<Event> q_; uint64_t dropped_=0; public: explicit EventLog(size_t c=256):cap_(c){} void add(Event e){if(cap_==0){dropped_++;return;}if(q_.size()==cap_){q_.pop_front();dropped_++;}q_.push_back(std::move(e));} const std::deque<Event>& events()const{return q_;}uint64_t dropped()const{return dropped_;}size_t size()const{return q_.size();} bool write_jsonl(const std::string & path) const {std::ofstream out(path,std::ios::trunc);if(!out)return false;for(const auto & e:q_)out<<"{\"goal\":"<<e.goal<<",\"generation\":"<<e.generation<<",\"type\":\""<<e.type<<"\",\"reason\":\""<<e.reason<<"\",\"t_ms\":"<<e.t_ms<<"}\n";return static_cast<bool>(out);}};
-}
+#include "nav2_runtime_framework/latency.hpp"
+#include "nav2_runtime_framework/freshness.hpp"
+#include "nav2_runtime_framework/path_switcher.hpp"
+#include "nav2_runtime_framework/oscillation.hpp"
+#include "nav2_runtime_framework/recovery_budget.hpp"
+#include "nav2_runtime_framework/goal_guard.hpp"
+#include "nav2_runtime_framework/event_log.hpp"
+namespace nav2_runtime_framework { struct Stats { uint64_t n{},timeouts{},out_of_order{},gap_anomalies{}; }; }

@@ -1,0 +1,5 @@
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <mutex>
+namespace nav2_runtime_framework {class RecoveryBudget{public:explicit RecoveryBudget(double b=5000):budget_(std::isfinite(b)&&b>=0?b:0){}void configure(double b){std::lock_guard<std::mutex>l(m_);budget_=std::isfinite(b)&&b>=0?b:0;used_=0;failures_=0;next_=0;}void reset(){std::lock_guard<std::mutex>l(m_);used_=0;failures_=0;next_=0;}bool allow(double now,double estimate=0)const{std::lock_guard<std::mutex>l(m_);return now>=next_&&used_+std::max(0.,estimate)<=budget_;}void record(double elapsed,bool success,double now){std::lock_guard<std::mutex>l(m_);used_+=std::max(0.,elapsed);if(success){failures_=0;next_=now;}else{failures_++;next_=now+std::min(1000.,100.*std::pow(2.,failures_-1));}}bool exhausted()const{std::lock_guard<std::mutex>l(m_);return used_>=budget_;}double used()const{std::lock_guard<std::mutex>l(m_);return used_;}double next_allowed_ms()const{std::lock_guard<std::mutex>l(m_);return next_;}int failures()const{std::lock_guard<std::mutex>l(m_);return failures_;}private:double budget_,used_{},next_{};int failures_{};mutable std::mutex m_;};}

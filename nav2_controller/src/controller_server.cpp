@@ -72,12 +72,12 @@ ControllerServer::ControllerServer(const rclcpp::NodeOptions & options)
   declare_parameter("runtime_framework.event_log_path", std::string(""));
 
   runtime_enabled_ = get_parameter("runtime_framework.enabled").as_bool();
-  runtime_latency_ = nav2_runtime_framework::LatencyMonitor(
-    static_cast<size_t>(get_parameter("runtime_framework.latency_capacity").as_int()));
-  runtime_path_switcher_ = nav2_runtime_framework::PathSwitcher(
+  runtime_latency_.configure(
+    static_cast<size_t>(std::max<int64_t>(0, get_parameter("runtime_framework.latency_capacity").as_int())));
+  runtime_path_switcher_.configure(
     0.5, 0.1, get_parameter("runtime_framework.path_cooldown_ms").as_double());
-  runtime_events_ = nav2_runtime_framework::EventLog(
-    static_cast<size_t>(get_parameter("runtime_framework.event_capacity").as_int()));
+  runtime_events_.configure(
+    static_cast<size_t>(std::max<int64_t>(0, get_parameter("runtime_framework.event_capacity").as_int())));
   runtime_event_log_path_ = get_parameter("runtime_framework.event_log_path").as_string();
 
   // The costmap node is used in the implementation of the controller
@@ -680,9 +680,10 @@ void ControllerServer::setPlannerPath(const nav_msgs::msg::Path & path)
         return total;
       };
     const auto now_ms = this->now().nanoseconds() / 1000000.0;
+    const bool old_invalid = current_path_.header.frame_id != path.header.frame_id;
     if (!runtime_path_switcher_.should_switch(
         old_path, candidate, -length(current_path_), -length(path), now_ms,
-        false, runtime_force_path_switch_)) {
+        old_invalid, runtime_force_path_switch_, runtime_force_path_switch_)) {
       RCLCPP_DEBUG(get_logger(), "Runtime path switch suppressed by hysteresis/cooldown");
       runtime_events_.add({runtime_goal_guard_.current(), runtime_goal_guard_.current(),
         "path.switch_suppressed", "hysteresis_or_cooldown", static_cast<int64_t>(now_ms)});

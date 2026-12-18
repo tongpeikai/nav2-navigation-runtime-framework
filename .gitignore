@@ -58,6 +58,7 @@ doc/html/
 # Local ROS/runtime artifacts
 /.colcon/
 /runtime_integration_events.jsonl
+/runtime_events_test.jsonl
 /nav2_runtime_framework/results/*.tmp
 *.egg-info/
 
@@ -67,3 +68,7 @@ doc/html/
 *.pem
 *.key
 *.secret
+
+# Large upstream benchmark maps are kept out of this lightweight project release
+tools/planner_benchmarking/*.pgm
+tools/smoother_benchmarking/maps/*.pgm
