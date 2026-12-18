@@ -320,6 +320,9 @@ bool PlannerServer::isCancelRequested(
   std::unique_ptr<nav2_util::SimpleActionServer<T>> & action_server)
 {
   if (action_server->is_cancel_requested()) {
+    if (runtime_enabled_) {
+      runtime_goal_guard_.cancel();
+    }
     RCLCPP_INFO(get_logger(), "Goal was canceled. Canceling planning action.");
     action_server->terminate_all();
     return true;

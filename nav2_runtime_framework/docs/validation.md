@@ -2,7 +2,7 @@
 
 `runtime_framework_tests` covers histogram eviction and percentiles, timeout causes, out-of-order and gap detection, path hysteresis/cooldown bypass, all motion classes, recovery reset/backoff/budget, stale and cancelled goal generations, and ring-buffer drop accounting. `runtime_framework_integration_test` executes a deterministic planner → sensor → path → controller → recovery → action-generation → JSONL replay chain. Checks are explicit return-value checks rather than `assert`, so Release builds retain coverage.
 
-The Release validation completed with 2/2 C++ tests passing. The compiled benchmark produced 0.043098 ms enabled-loop time, 0.043062 ms disabled-loop time, 5 expired samples, 20 path switches, 355 ms cumulative recovery time, an exhausted budget, 1,540 event bytes, and zero dropped events. These are measurements of the small deterministic C++ harness, not robot-performance claims.
+The Release validation completed with 2/2 C++ tests passing. The compiled benchmark produced 0.041262 ms enabled-governance time and 0.001892 ms disabled-bypass time over the same 1,000 inputs, 5 expired samples, 20 path switches, 355 ms cumulative recovery time, an exhausted budget, 1,540 event bytes, and zero dropped events. These are measurements of the small deterministic C++ harness, not robot-performance claims.
 
 Run without ROS 2:
 

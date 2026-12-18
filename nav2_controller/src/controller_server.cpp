@@ -487,6 +487,7 @@ void ControllerServer::computeControl()
     }
     if (runtime_enabled_) {
       runtime_active_generation_ = runtime_goal_guard_.start();
+      runtime_oscillation_.reset();
     }
 
     std::string c_name = goal->controller_id;
@@ -530,6 +531,10 @@ void ControllerServer::computeControl()
       }
 
       if (action_server_->is_cancel_requested()) {
+        if (runtime_enabled_) {
+          runtime_goal_guard_.cancel();
+          runtime_oscillation_.reset();
+        }
         if (controllers_[current_controller_]->cancel()) {
           RCLCPP_INFO(get_logger(), "Cancellation was successful. Stopping the robot.");
           action_server_->terminate_all();
@@ -680,7 +685,9 @@ void ControllerServer::setPlannerPath(const nav_msgs::msg::Path & path)
         return total;
       };
     const auto now_ms = this->now().nanoseconds() / 1000000.0;
-    const bool old_invalid = current_path_.header.frame_id != path.header.frame_id;
+    const bool old_invalid = current_path_.poses.empty() ||
+      current_path_.header.frame_id.empty() ||
+      current_path_.header.frame_id != path.header.frame_id;
     if (!runtime_path_switcher_.should_switch(
         old_path, candidate, -length(current_path_), -length(path), now_ms,
         old_invalid, runtime_force_path_switch_, runtime_force_path_switch_)) {
@@ -723,7 +730,10 @@ void ControllerServer::computeAndPublishVelocity()
 
   nav_2d_msgs::msg::Twist2D twist = getThresholdedTwist(odom_sub_->getTwist());
   if (runtime_enabled_) {
-    const auto motion = runtime_oscillation_.observe(twist.x, twist.theta);
+    const auto motion = runtime_oscillation_.observe(
+      twist.x, twist.theta,
+      std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now().time_since_epoch()).count());
     if (motion == nav2_runtime_framework::MotionClass::OSCILLATING) {
       runtime_events_.add({runtime_goal_guard_.current(), runtime_goal_guard_.current(),
         "motion.oscillating", "direction_reversal", now().nanoseconds() / 1000000});

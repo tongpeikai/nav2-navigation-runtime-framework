@@ -51,7 +51,9 @@ BT::NodeStatus RecoveryNode::tick()
     if (current_child_idx_ == 1 && runtime_budget_ms_ > 0.0) {
       const auto now_ms = std::chrono::duration<double, std::milli>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
-      if (!runtime_budget_.allow(now_ms, 0.0)) {
+      const auto running_ms = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - recovery_start_).count();
+      if (!runtime_budget_.allow(now_ms, running_ms)) {
         ControlNode::haltChild(1);
         halt();
         return BT::NodeStatus::FAILURE;

@@ -48,15 +48,15 @@ The checked-in benchmark is produced by the compiled `runtime_framework_benchmar
 
 | Measurement | Observed value |
 |---|---:|
-| Runtime-enabled loop (1,000 samples) | 0.042650 ms |
-| Runtime-disabled loop (1,000 samples) | 0.043221 ms |
+| Runtime-enabled governance loop (1,000 samples) | 0.041262 ms |
+| Runtime-disabled bypass loop, same inputs | 0.001892 ms |
 | Freshness expiry detections | 5 |
 | Candidate path switches | 20 |
 | Recovery time consumed | 355 ms |
 | Recovery budget exhausted | true |
 | Event storage bytes | 1,540 bytes |
 
-These are small deterministic inputs executed by real C++ modules on WSL2 Ubuntu 24.04; they are not robot or simulator measurements. Raw CSV/JSON is in [`nav2_runtime_framework/results/`](nav2_runtime_framework/results/), with methodology in [`docs/benchmark-report.md`](nav2_runtime_framework/docs/benchmark-report.md).
+The enabled and disabled rows use the same input count; the disabled group bypasses all governance objects. These are small deterministic inputs executed by real C++ modules on WSL2 Ubuntu 24.04; they are not robot or simulator measurements. Raw CSV/JSON is in [`nav2_runtime_framework/results/`](nav2_runtime_framework/results/), with methodology in [`docs/benchmark-report.md`](nav2_runtime_framework/docs/benchmark-report.md).
 
 ## Build & Quick Start
 

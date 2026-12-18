@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 - correctness maintenance
+
+- Made the disabled benchmark group bypass governance objects while retaining identical input counts.
+- Added real old-path invalidation, steady-clock oscillation timestamps, action cancellation generation invalidation, and running recovery-budget enforcement.
+- Archived the v1.0 synthetic summary and refreshed raw benchmark documentation.
+
 ## 1.1.0 - engineering enhancement
 
 - Split runtime governance into seven independently testable, mutex/atomic-aware modules.
