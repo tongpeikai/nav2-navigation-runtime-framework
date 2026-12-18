@@ -26,7 +26,7 @@ jobs:
   core-tests:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build and test dependency-light core
         run: |
           cmake -S nav2_runtime_framework -B build/runtime_framework -DCMAKE_BUILD_TYPE=Release
@@ -42,7 +42,7 @@ jobs:
     container:
       image: rostooling/setup-ros-docker:ubuntu-noble-ros-jazzy-ros-base-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install targeted message and runtime dependencies
         run: |
           apt-get update
