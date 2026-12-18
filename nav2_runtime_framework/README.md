@@ -40,4 +40,8 @@ were constructed. See `docs/validation.md` and
 `results/ros_component_runtime.txt`. This is a no-GUI component/lifecycle
 smoke test, not a physical robot or simulator result.
 
+The release check also contains a small real WSL2 startup on/off comparison in
+`results/ros_startup_comparison.csv`; it is explicitly process-start timing,
+not navigation action latency.
+
 The upstream license and attribution are retained in `../LICENSE`. No GitHub repository or remote release is created by this project.

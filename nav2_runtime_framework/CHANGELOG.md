@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.1.0 - local development
+## 0.1.0 - local release check
 
 - Added seven bounded, default-off runtime governance primitives.
 - Added dependency-free C++ tests and deterministic benchmark artifacts.
-- Documented ROS 2 validation limitation and upstream license preservation.
+- Added Jazzy overlay smoke evidence and a small local startup on/off timing
+  comparison; no robot or simulator performance claim is made.
+- Added targeted GitHub Actions CI for core tests and Jazzy overlay builds.
+- Preserved upstream license and attribution documentation.

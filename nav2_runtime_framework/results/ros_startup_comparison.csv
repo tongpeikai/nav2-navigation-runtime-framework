@@ -1,0 +1,5 @@
+component,enabled,run_1_ms,run_2_ms,mean_ms
+nav2_planner,false,1718.74,839.03,1278.88
+nav2_planner,true,791.06,818.74,804.90
+nav2_controller,false,902.19,849.27,875.73
+nav2_controller,true,819.38,899.71,859.55

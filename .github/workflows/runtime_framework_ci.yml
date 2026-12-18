@@ -1,0 +1,73 @@
+name: Nav2 Runtime Framework CI
+
+on:
+  pull_request:
+    paths:
+      - 'nav2_runtime_framework/**'
+      - 'nav2_planner/**'
+      - 'nav2_controller/**'
+      - 'nav2_costmap_2d/**'
+      - 'nav2_behavior_tree/**'
+      - '.github/workflows/runtime_framework_ci.yml'
+  push:
+    branches: [main, jazzy]
+    paths:
+      - 'nav2_runtime_framework/**'
+      - 'nav2_planner/**'
+      - 'nav2_controller/**'
+      - 'nav2_costmap_2d/**'
+      - 'nav2_behavior_tree/**'
+      - '.github/workflows/runtime_framework_ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  core-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test dependency-light core
+        run: |
+          cmake -S nav2_runtime_framework -B build/runtime_framework -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/runtime_framework --parallel 2
+          ctest --test-dir build/runtime_framework --output-on-failure
+      - name: Reproduce bounded benchmark
+        run: |
+          python3 nav2_runtime_framework/scripts/benchmark.py --output-dir nav2_runtime_framework/results
+          python3 nav2_runtime_framework/scripts/replay.py nav2_runtime_framework/results/runtime_raw.csv
+
+  jazzy-overlay:
+    runs-on: ubuntu-24.04
+    container:
+      image: rostooling/setup-ros-docker:ubuntu-noble-ros-jazzy-ros-base-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install targeted message and runtime dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ros-jazzy-geographic-msgs ros-jazzy-nav2-msgs ros-jazzy-nav-2d-msgs \
+            ros-jazzy-bond ros-jazzy-bondcpp ros-jazzy-smclib \
+            ros-jazzy-behaviortree-cpp ros-jazzy-nav2-lifecycle-manager \
+            ros-jazzy-nav2-map-server ros-jazzy-nav2-common ros-jazzy-nav2-util \
+            ros-jazzy-nav2-voxel-grid ros-jazzy-nav2-core libgraphicsmagick++-dev
+      - name: Build modified Jazzy overlay
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --symlink-install --parallel-workers 2 \
+            --cmake-args -DBUILD_TESTING=OFF \
+            --packages-select nav2_runtime_framework nav2_behavior_tree \
+              nav2_costmap_2d nav2_controller nav2_planner
+      - name: Verify local overlay executables and switches
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/local_setup.bash
+          test "$(readlink -f install/nav2_planner/lib/nav2_planner/planner_server)" \
+            = "$PWD/build/nav2_planner/planner_server"
+          test "$(readlink -f install/nav2_controller/lib/nav2_controller/controller_server)" \
+            = "$PWD/build/nav2_controller/controller_server"
+          timeout 8s ros2 run nav2_planner planner_server \
+            --ros-args -p runtime_framework.enabled:=true || test $? -eq 124

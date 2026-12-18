@@ -54,3 +54,16 @@ cmake-build-debug/
 
 # doxygen docs
 doc/html/
+
+# Local ROS/runtime artifacts
+/.colcon/
+/runtime_integration_events.jsonl
+/nav2_runtime_framework/results/*.tmp
+*.egg-info/
+
+# Local credentials and environment files
+.env
+.env.*
+*.pem
+*.key
+*.secret
